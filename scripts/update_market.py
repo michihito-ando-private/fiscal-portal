@@ -222,7 +222,7 @@ def main():
         anchors["euro"] = [a for a in anchors["euro"] if a["date"] != d] + [
             {"date": d, "pe": args.euro_pe, "index_close": stoxx[d], "source": "Yahoo Finance EXW1.DE PE Ratio (TTM)"}]
         anchors["euro"].sort(key=lambda a: a["date"])
-        ANCHORS.write_text(json.dumps(anchors, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        ANCHORS.write_text(json.dumps(anchors, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     ust = fetch_treasury()
     nk = fetch_nikkei()
@@ -262,7 +262,7 @@ def main():
         v.sort(key=lambda p: p["date"])
     OUT_JSON.write_text(json.dumps(
         {"lastUpdated": dt.datetime.now(JST).isoformat(timespec="seconds"), "series": series},
-        ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
 
     for k, v in series.items():
         print(f"{k:12s} {len(v):4d}点  {v[0]['date']}〜{v[-1]['date']}  最新 PER {v[-1]['per']} YS {v[-1]['ys']}")

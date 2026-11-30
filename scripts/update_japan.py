@@ -119,7 +119,7 @@ def estat_key():
     if not k:
         p = Path.home() / ".config" / "estat" / "appid"
         if p.exists():
-            k = p.read_text().strip()
+            k = p.read_text(encoding="utf-8-sig").strip()
     if not k:
         sys.exit("e-Stat のアプリケーションIDが見つかりません（ESTAT_APP_ID か ~/.config/estat/appid）")
     return k
@@ -690,7 +690,7 @@ def build():
 
 def main():
     data = build()
-    OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
+    OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"書き出し: {OUT.relative_to(ROOT)}")
     for c in data["cards"]:
         print(f"  {c['label']}: {c['value']}{c['unit']}（{c['sub']}, {c['date']}）")
