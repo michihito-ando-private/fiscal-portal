@@ -1476,3 +1476,4 @@ date,index,per,ey_pct,bond_yield_pct,ys_pct,per_method,bond_source
 2026-11-27,EuroStoxx50,18.35,5.45,3.36,2.09,CNBC終値÷EXW1.DE基準EPS(補間),独連邦銀行10年
 2026-11-27,Nikkei225,15.04,6.65,2.645,4.0,nikkei225jp加重平均PER,nikkei225jp日本10年
 2026-11-27,SP500,24.71,4.05,4.94,-0.89,CNBC終値÷multpl月次EPS(2026-11),米財務省10年
+2026-11-30,Nikkei225,15.32,6.53,2.64,3.89,nikkei225jp加重平均PER,nikkei225jp日本10年
