@@ -25,7 +25,6 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 import urllib.parse
 from pathlib import Path
 
@@ -171,15 +170,16 @@ def fetch_cpi():
     return out
 
 
+def xlsx(raw):
+    """xlsx のバイト列をメモリ上で開く（一時ファイルを使わないので Windows でも動く）"""
+    import openpyxl
+    return openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+
+
 def fetch_lfs():
     """労働力調査 表1-a-1 季節調整値。{系列: {YYYY-MM: 値}}"""
-    import openpyxl
     raw, date, _ = estat_file("00200531", r"1-a-1_主要項目", "主要項目")
-    with tempfile.NamedTemporaryFile(suffix=".xlsx") as f:
-        f.write(raw)
-        f.flush()
-        ws = openpyxl.load_workbook(f.name, read_only=True, data_only=True)["季節調整値"]
-        rows = list(ws.iter_rows(values_only=True))
+    rows = list(xlsx(raw)["季節調整値"].iter_rows(values_only=True))
     cols = {"labour": 4, "employed": 7, "employee": 10, "unemployed": 13, "rate": 19}
     out = {k: {} for k in cols}
     year = None
@@ -202,13 +202,8 @@ def fetch_lfs():
 
 def fetch_jobs():
     """有効求人倍率（パートタイムを含む一般, 季節調整値）"""
-    import openpyxl
     raw, date, _ = estat_file("00450222", r"有効求人倍率（実数、季節調整値）", "有効求人倍率")
-    with tempfile.NamedTemporaryFile(suffix=".xlsx") as f:
-        f.write(raw)
-        f.flush()
-        ws = openpyxl.load_workbook(f.name, read_only=True, data_only=True).worksheets[0]
-        rows = list(ws.iter_rows(values_only=True))
+    rows = list(xlsx(raw).worksheets[0].iter_rows(values_only=True))
     hi = next(i for i, r in enumerate(rows) if r[0] == "西暦")
     kind, head = rows[hi - 1], rows[hi]
     mcols = {}
@@ -357,12 +352,8 @@ def boj_quarterly(s):
 
 def fetch_boj_core():
     """消費者物価のコア指標（特殊要因除く・刈込平均など）。各指標は新しい基準年の値を優先してつなぐ。"""
-    import openpyxl
     raw = get("https://www.boj.or.jp/research/research_data/cpi/cpirev.xlsx", binary=True)
-    with tempfile.NamedTemporaryFile(suffix=".xlsx") as f:
-        f.write(raw)
-        f.flush()
-        rows = list(openpyxl.load_workbook(f.name, read_only=True, data_only=True).worksheets[0].iter_rows(values_only=True))
+    rows = list(xlsx(raw).worksheets[0].iter_rows(values_only=True))
     want = {"exff": "除く生鮮食品、特殊要因", "exffe": "除く生鮮食品・エネルギー、特殊要因",
             "trim": "刈込平均値", "median": "加重中央値", "mode": "最頻値"}
     groups = {k: [j for j, h in enumerate(rows[1]) if h and str(h).startswith(lbl + "（")] for k, lbl in want.items()}
@@ -378,17 +369,12 @@ def fetch_boj_core():
 
 
 def fetch_gap():
-    import openpyxl
     raw = get("https://www.boj.or.jp/research/research_data/gap/gap.xlsx", binary=True)
-    with tempfile.NamedTemporaryFile(suffix=".xlsx") as f:
-        f.write(raw)
-        f.flush()
-        ws = openpyxl.load_workbook(f.name, read_only=True, data_only=True)["data1"]
-        out = {}
-        for r in ws.iter_rows(values_only=True):
-            m = re.fullmatch(r"(\d{4})\.(\d)Q", str(r[0] or ""))
-            if m and isinstance(r[1], (int, float)):
-                out[f"{m.group(1)}-{m.group(2)}"] = float(r[1])
+    out = {}
+    for r in xlsx(raw)["data1"].iter_rows(values_only=True):
+        m = re.fullmatch(r"(\d{4})\.(\d)Q", str(r[0] or ""))
+        if m and isinstance(r[1], (int, float)):
+            out[f"{m.group(1)}-{m.group(2)}"] = float(r[1])
     return out
 
 
