@@ -93,9 +93,9 @@ def fetch_dia(start):
 def fetch_treasury():
     out = {}
     for y in range(int(START[:4]), dt.date.today().year + 1):
+        # 2026年12月に財務省サイトが変わり、年別CSVはこの場所に移った（列の形式は同じ）
         raw = get("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
-                  f"daily-treasury-rates.csv/{y}/all?type=daily_treasury_yield_curve"
-                  f"&field_tdr_date_value={y}&page&_format=csv")
+                  f"daily-treasury-rate-archives/par-yield-curve-rates-{y}.csv")
         for r in csv.DictReader(io.StringIO(raw)):
             m, d, yy = r["Date"].split("/")
             if num(r.get("10 Yr")) is not None:
