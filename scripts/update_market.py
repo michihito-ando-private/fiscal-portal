@@ -7,7 +7,8 @@
 
 指数ごとの算出方法:
   日経平均     nikkei225jp.com daily2.json の加重平均PER と日本国債10年利回り（いずれも日次）
-  S&P500       multpl.com の月次表から月ごとの1株利益（=月次株価÷PER）を求め、CNBC の日次終値を割る
+  S&P500       worldperatio.com の月次PER（SPY ETF、月末値）と月末の CNBC 終値から月ごとの1株利益を求め、
+               CNBC の日次終値を割る（2026年12月に multpl.com から切り替え）
   ダウ平均     worldperatio.com の月次PER（DIA ETF、月末値）から月ごとの1株利益を求め、Nasdaq の DIA 日次終値を割る
   ユーロ50     EXW1.DE の PER 観測値（data/market_anchors.json）から1株利益を求めて日付で線形補間し、
                CNBC の ^STOXX50E 日次終値を割る
@@ -113,30 +114,16 @@ def fetch_bund(start):
     return out
 
 
-def fetch_multpl_eps():
-    """{YYYY-MM: EPS}。multpl.com の月次表（月初行）の 株価÷PER。"""
-    def table(path):
-        t = page_text(get(f"https://www.multpl.com/{path}/table/by-month"))
-        rows = {}
-        for d, v in re.findall(r"([A-Z][a-z]{2} \d{1,2}, \d{4}) †? ?([\d,]+\.\d+)", t):
-            day = dt.datetime.strptime(d, "%b %d, %Y").date()
-            if day.day == 1:
-                rows[day.isoformat()[:7]] = num(v)
-        return rows
-    pe, px = table("s-p-500-pe-ratio"), table("s-p-500-historical-prices")
-    return {m: px[m] / pe[m] for m in pe if m in px and pe[m]}
-
-
-def fetch_worldperatio():
-    """({YYYY-MM: 月末PER}, (最新PER, 最新日付))。"""
-    raw = get("https://worldperatio.com/index/dow-jones/")
+def fetch_worldperatio(slug):
+    """({YYYY-MM: 月末PER}, (最新PER, 最新日付))。slug は dow-jones / sp-500。"""
+    raw = get(f"https://worldperatio.com/index/{slug}/")
     # 月次PERの配列（detailPE_data = [[Date.UTC(y, m0, 1),値],...,];）は1行に収まっている
     block = re.search(r"detailPE_data = \[.*", raw).group(0)
     monthly = {}
     for y, mo, _d, v in re.findall(r"Date\.UTC\((\d+),\s*(\d+),\s*(\d+)\)\s*,\s*([\d.]+)", block):
         monthly[f"{int(y):04d}-{int(mo) + 1:02d}"] = float(v)
     t = page_text(raw)
-    m = re.search(r"Ratio for Dow Jones Index is ([\d.]+) , calculated on (\d{2} \w+ \d{4})", t)
+    m = re.search(r"Ratio for [^,]{1,40}? Index is ([\d.]+) , calculated on (\d{2} \w+ \d{4})", t)
     latest = (float(m.group(1)), dt.datetime.strptime(m.group(2), "%d %B %Y").date().isoformat()) if m else None
     return monthly, latest
 
@@ -149,20 +136,9 @@ def row(date, idx, per, bond, method, bond_src):
             "per_method": method, "bond_source": bond_src}
 
 
-def build_sp500(closes, eps_by_month, ust):
-    months = sorted(eps_by_month)
-    rows = []
-    for d, px in sorted(closes.items()):
-        if d < START or d not in ust:
-            continue
-        m = d[:7] if d[:7] in eps_by_month else months[bisect_right(months, d[:7]) - 1]
-        rows.append(row(d, "SP500", px / eps_by_month[m], ust[d],
-                        f"CNBC終値÷multpl月次EPS({m})", "米財務省10年"))
-    return rows
-
-
-def build_dow(dia, wpr_monthly, wpr_latest, ust):
-    days = sorted(dia)
+def build_wpr(closes, wpr_monthly, wpr_latest, ust, index, label):
+    """worldperatio の月次PER（月末値）と月末終値から月ごとの1株利益を求め、毎日の終値を割る。"""
+    days = sorted(closes)
     eps = {}
     for m, pe in wpr_monthly.items():
         if m < "2024-12":
@@ -174,17 +150,16 @@ def build_dow(dia, wpr_monthly, wpr_latest, ust):
             ref = f"{m}-31"
         i = bisect_right(days, ref) - 1
         if i >= 0 and days[i][:7] == m:
-            eps[m] = dia[days[i]] / pe
+            eps[m] = closes[days[i]] / pe
     months = sorted(eps)
     rows = []
     for d in days:
         if d < START or d not in ust:
             continue
         m = d[:7] if d[:7] in eps else months[bisect_right(months, d[:7]) - 1]
-        rows.append(row(d, "DowJones", dia[d] / eps[m], ust[d],
-                        f"DIA終値÷worldperatio月次EPS({m})", "米財務省10年"))
+        rows.append(row(d, index, closes[d] / eps[m], ust[d],
+                        f"{label}÷worldperatio月次EPS({m})", "米財務省10年"))
     return rows
-
 
 def build_euro(stoxx, anchors, bund):
     pts = sorted((a["date"], a["index_close"] / a["pe"]) for a in anchors)
@@ -226,27 +201,14 @@ def main():
 
     ust = fetch_treasury()
     nk = fetch_nikkei()
-    wpr_monthly, wpr_latest = fetch_worldperatio()
     rows = [row(d, "Nikkei225", per, jgb, "nikkei225jp加重平均PER", "nikkei225jp日本10年")
             for d, (per, jgb) in sorted(nk.items())]
-    spx = fetch_cnbc(".SPX", "2024-12-01")
-    try:
-        rows += build_sp500(spx, fetch_multpl_eps(), ust)
-    except subprocess.CalledProcessError:
-        # multpl.com に接続できないとき: 既存ログのS&P500行を残し、最新月のEPSを（終値÷PER）で逆算して新しい日付だけ足す
-        print("警告: multpl.com に接続できません。既存のS&P500の行を引き継ぎ、最新月のEPSで新しい日付だけを計算します", file=sys.stderr)
-        old = [r for r in csv.DictReader(OUT_CSV.open(encoding="utf-8")) if r["index"] == "SP500"]
-        last = max(old, key=lambda r: r["date"])
-        month = re.search(r"\((\d{4}-\d{2})\)", last["per_method"]).group(1)
-        eps = spx[last["date"]] / float(last["per"])
-        for r in old:
-            rows.append({"date": r["date"], "index": "SP500", "per": float(r["per"]), "ey_pct": float(r["ey_pct"]),
-                         "bond_yield_pct": float(r["bond_yield_pct"]), "ys_pct": float(r["ys_pct"]),
-                         "per_method": r["per_method"], "bond_source": r["bond_source"]})
-        for d, px in sorted(spx.items()):
-            if d > last["date"] and d in ust and d[:7] == month:
-                rows.append(row(d, "SP500", px / eps, ust[d], f"CNBC終値÷multpl月次EPS({month})", "米財務省10年"))
-    rows += build_dow(fetch_dia("2024-12-01"), wpr_monthly, wpr_latest, ust)
+    wpr = {}
+    for idx, slug, closes, label in (("SP500", "sp-500", fetch_cnbc(".SPX", "2024-12-01"), "CNBC終値"),
+                                     ("DowJones", "dow-jones", fetch_dia("2024-12-01"), "DIA終値")):
+        monthly, latest = fetch_worldperatio(slug)
+        wpr[idx] = latest
+        rows += build_wpr(closes, monthly, latest, ust, idx, label)
     rows += build_euro(stoxx, anchors["euro"], fetch_bund("2026-08-01"))
 
     with OUT_CSV.open("w", newline="", encoding="utf-8") as f:
@@ -266,8 +228,9 @@ def main():
 
     for k, v in series.items():
         print(f"{k:12s} {len(v):4d}点  {v[0]['date']}〜{v[-1]['date']}  最新 PER {v[-1]['per']} YS {v[-1]['ys']}")
-    if wpr_latest:
-        print(f"worldperatio 最新: {wpr_latest[0]} ({wpr_latest[1]})")
+    for idx, latest in wpr.items():
+        if latest:
+            print(f"worldperatio {idx} 最新: {latest[0]} ({latest[1]})")
     print(f"ユーロ基準値: {[(a['date'], a['pe']) for a in anchors['euro']]}")
 
 

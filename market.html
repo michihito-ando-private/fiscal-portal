@@ -87,7 +87,7 @@
           </thead>
           <tbody>
             <tr><th scope="row">日経平均</th><td>nikkei225jp.com</td><td>加重平均PER（予想利益ベース）</td><td>—</td><td>日本国債10年（nikkei225jp.com）</td></tr>
-            <tr><th scope="row">S&amp;P500</th><td>multpl.com</td><td>過去12か月の実績利益ベース</td><td>S&amp;P500終値（CNBC）</td><td>米国債10年（米財務省）</td></tr>
+            <tr><th scope="row">S&amp;P500</th><td>worldperatio.com</td><td>S&amp;P500連動ETF（SPY）のPER</td><td>S&amp;P500終値（CNBC）</td><td>米国債10年（米財務省）</td></tr>
             <tr><th scope="row">ダウ平均</th><td>worldperatio.com</td><td>ダウ連動ETF（DIA）のPER</td><td>DIA終値（Nasdaq）</td><td>米国債10年（米財務省）</td></tr>
             <tr><th scope="row">ユーロ・ストックス50</th><td>Yahoo Finance</td><td>連動ETF（EXW1.DE）のPER</td><td>指数終値（CNBC）</td><td>ドイツ国債10年（ドイツ連邦銀行）</td></tr>
           </tbody>
@@ -98,8 +98,7 @@
       <p>日経平均以外の3指数は、元サイトが日次の履歴を公開していないため、<strong>元サイトの値から1株利益を逆算し、毎日の終値をその1株利益で割って</strong>日次のPERを作っています。</p>
       <ul>
         <li><strong>日経平均</strong>：nikkei225jp.comの日次の加重平均PERをそのまま使っています。</li>
-        <li><strong>S&amp;P500</strong>：multpl.comの月次表のPERは「その月の株価の平均 ÷ 1株利益」です。この表から月ごとの1株利益を求め、その月の毎日の終値を割っています。こうして作った日次PERの月平均は、2025年1月〜2026年10月のすべての月で同サイトの月次表と一致します（差は0.01以内）。</li>
-        <li><strong>ダウ平均</strong>：worldperatio.comの月次PER（月末時点）と、月末のDIA終値から月ごとの1株利益を求め、その月の毎日のDIA終値を割っています。当月はサイトの最新値を使います。各月末の値は同サイトと一致しますが、月の途中で利益が更新された場合は、その月のすべての日に新しい利益が使われます。</li>
+        <li><strong>S&amp;P500とダウ平均</strong>：worldperatio.comの月次PER（月末時点）と、月末の終値（S&amp;P500は指数、ダウ平均はDIA）から月ごとの1株利益を求め、その月の毎日の終値を割っています。当月はサイトの最新値を使います。各月末の値は同サイトと一致しますが、月の途中で利益が更新された場合は、その月のすべての日に新しい利益が使われます。</li>
         <li><strong>ユーロ・ストックス50</strong>：EXW1.DEのPERを確認した日（基準日）ごとに1株利益を求め、基準日の間は日数に応じて直線で補間しています。最新の基準日より後は、最新の値を使います。現在の基準日は2026年9月2日（18.71倍）、11月3日（18.21倍）、11月6日（18.30倍）、11月13日（19.19倍）、11月18日（18.50倍）、11月20日（17.87倍）、11月25日（17.76倍）、11月27日（18.35倍）、12月1日（18.50倍）です。</li>
       </ul>
 
@@ -111,10 +110,13 @@
       </ul>
 
       <h3>利用上の注意</h3>
-      <p><strong>1. 過去の値も更新のたびに変わることがあります。</strong>multpl.comは決算の発表に合わせて1株利益を後から改定し、直近の数か月は推計値です。当ページは更新のたびに全期間を計算し直すため、改定が過去の値にも反映されます。</p>
-      <p><strong>2. 元サイトの表示値と少し違うことがあります。</strong>たとえば11月6日のS&amp;P500は、multpl.comの表示が25.14倍、当ページが24.98倍です。multpl.comは7,426.35を株価に使っていますが、当日の終値は7,376.86でした（CNBC、Yahoo Financeで確認）。</p>
-      <p><strong>3. PERの定義は指数によって異なります。</strong>日経平均は予想利益、S&amp;P500は実績利益、ダウ平均とユーロ・ストックス50はETFのPERです。指数の間で水準を比べる場合は目安にとどめてください。日経平均には加重平均と指数ベースの2種類のPERがあり、当ページは加重平均を使っています。</p>
+      <p><strong>1. 過去の値も更新のたびに変わることがあります。</strong>worldperatio.comは決算の発表に合わせて過去の月のPERを後から改定することがあります。当ページは更新のたびに全期間を計算し直すため、改定が過去の値にも反映されます。</p>
+      <p><strong>2. 月の途中の値は元サイトと少し違うことがあります。</strong>元サイトが公表するのは月末時点の値と最新の値だけなので、月の途中の日は、その月の1株利益で毎日の終値を割った推計です。</p>
+      <p><strong>3. PERの定義は指数によって異なります。</strong>日経平均は予想利益、S&amp;P500・ダウ平均・ユーロ・ストックス50は連動ETFのPERです。指数の間で水準を比べる場合は目安にとどめてください。日経平均には加重平均と指数ベースの2種類のPERがあり、当ページは加重平均を使っています。</p>
       <p><strong>4. 最新日は指数によって異なります。</strong>市場の休場日や、各データの公表時刻の違いによるものです。</p>
+
+      <h3>2026年12月3日の改訂</h3>
+      <p>S&amp;P500のPERの出所をmultpl.comからworldperatio.comに切り替え、2025年1月以降の全期間を計算し直しました。multpl.comに11月26日から接続できず、12月分の1株利益が取れなくなったためです。worldperatio.comはダウ平均と同じ出所で、S&amp;P500連動ETF（SPY）のPERを公表しています。重なる日のPERは平均で0.38倍低くなり、日によって最大2.67倍低く、最大1.89倍高くなりました。</p>
 
       <h3>2026年11月8日の改訂</h3>
       <p>それまでは、各サイトの表示値を日々記録したログをもとにしていました（2026年3月までは月1点）。次の問題があったため、上記の方法で全期間を作り直しました。</p>
@@ -128,8 +130,7 @@
       <h3>出典</h3>
       <ul class="source-links">
         <li><a href="https://nikkei225jp.com/data/per.php" target="_blank" rel="noopener">nikkei225jp.com</a>（日経平均PER、日本国債10年）</li>
-        <li><a href="https://www.multpl.com/s-p-500-pe-ratio/table/by-month" target="_blank" rel="noopener">multpl.com</a>（S&amp;P500 PERの月次表）</li>
-        <li><a href="https://worldperatio.com/index/dow-jones/" target="_blank" rel="noopener">worldperatio.com</a>（ダウ平均PER）</li>
+        <li>worldperatio.com：<a href="https://worldperatio.com/index/sp-500/" target="_blank" rel="noopener">S&amp;P500</a>、<a href="https://worldperatio.com/index/dow-jones/" target="_blank" rel="noopener">ダウ平均</a>（PER）</li>
         <li><a href="https://finance.yahoo.com/quote/EXW1.DE/" target="_blank" rel="noopener">Yahoo Finance：EXW1.DE</a>（ユーロ・ストックス50連動ETFのPER）</li>
         <li>CNBC：<a href="https://www.cnbc.com/quotes/.SPX" target="_blank" rel="noopener">S&amp;P500</a>、<a href="https://www.cnbc.com/quotes/.STOXX50E" target="_blank" rel="noopener">ユーロ・ストックス50</a>（終値）</li>
         <li><a href="https://www.nasdaq.com/market-activity/etf/dia/historical" target="_blank" rel="noopener">Nasdaq：DIA</a>（終値）</li>
