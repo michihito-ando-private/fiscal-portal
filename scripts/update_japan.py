@@ -285,7 +285,7 @@ GDP_COLS = {
 
 def fetch_gdp():
     base = "https://www.esri.cao.go.jp"
-    pat = r'href="(/jp/sna/data/data_list/sokuhou/files/\d{4}/(qe\d+)/)gdemenuja\.html"'
+    pat = r'href="(/jp/sna/data/data_list/sokuhou/files/\d{4}/(qe\d+(?:_\d+)?)/)gdemenuja\.html"'
     path = re.search(pat, get(base + "/jp/sna/sokuhou/sokuhou_top.html"))
     if not path:  # トップに無ければ今年の一覧ページの先頭を使う
         year = dt.datetime.now(JST).year
