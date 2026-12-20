@@ -65,6 +65,12 @@
       "pe": 17.36,
       "index_close": 6075.43,
       "source": "Yahoo Finance EXW1.DE PE Ratio (TTM)"
+    },
+    {
+      "date": "2026-12-17",
+      "pe": 17.26,
+      "index_close": 6051.28,
+      "source": "Yahoo Finance EXW1.DE PE Ratio (TTM)。12/18日中（61.51）時点のPER 17.35を12/17終値で換算（17.35×61.18÷61.51）"
     }
   ]
 }
